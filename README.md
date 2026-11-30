@@ -14,3 +14,7 @@ Settings → Pages → Branch を `main` / `(root)` にして保存すると、`
 
 ## 仮置きの値
 `index.html` 内の `const LAT=...,LON=...,BRG=...,CROSS=...` が、太陽の位置・線路の方位・踏切の位置です。実地図を読み込んだら直します。
+
+## 地図データの取得（GitHub Actions）
+GitHubの「Actions」タブ → 「fetch-map」→「Run workflow」を押すと、OpenStreetMap（線路・道路・建物・踏切・駅）と国土地理院DEM（標高）から京阪石山〜唐橋前付近のデータを集めて `map/ishiyama.json` に保存します（京阪石山付近を原点に、東・北方向のメートル座標）。
+出典表示: © OpenStreetMap contributors (ODbL) / 国土地理院
