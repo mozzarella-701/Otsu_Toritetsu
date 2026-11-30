@@ -1,0 +1,44 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>撮影地の位置決め｜地図</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>html,body{height:100%;margin:0;font:14px system-ui,-apple-system,"Hiragino Sans",sans-serif}#m{position:absolute;inset:0}
+.bar,#o{position:absolute;z-index:1000;left:8px;right:8px;background:#fffe;color:#111;padding:6px 8px;border-radius:10px}
+.bar{top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}#o{bottom:8px;font-size:13px;word-break:break-all}
+button,select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #888;background:#fff;color:#111}</style></head><body>
+<div id="m"></div>
+<div class="bar"><select id="bl"><option value="p">航空写真</option><option value="s">標準地図</option><option value="o">OSM</option></select><button id="ld">線路・踏切を読み込む</button><button id="sv">地図データを保存</button><span id="st"></span></div>
+<div id="o">「線路・踏切を読み込む」を押してから、地図をタップして撮影地（石山駅前踏切）の位置を決めてください。</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const $=i=>document.getElementById(i),LAT0=34.9796,LON0=135.8996,BB=`${LAT0-.0045},${LON0-.0055},${LAT0+.0045},${LON0+.0055}`;
+const map=L.map('m').setView([LAT0,LON0],17),A='国土地理院 / © OpenStreetMap contributors';
+const BL={p:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{maxNativeZoom:18,maxZoom:20,attribution:A}),
+ s:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxNativeZoom:18,maxZoom:20,attribution:A}),
+ o:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:A})};
+let cur=BL.p.addTo(map),DATA=null,mk=null;const lg=L.layerGroup().addTo(map);
+$('bl').onchange=e=>{map.removeLayer(cur);cur=BL[e.target.value].addTo(map)};
+const OV=['https://overpass-api.de/api/interpreter','https://lz4.overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+async function ovq(){const q=`[out:json][timeout:60];(way["railway"~"^(tram|rail|light_rail)$"](${BB});way["highway"](${BB});way["building"](${BB});node["railway"~"^(level_crossing|crossing|station|stop|tram_stop)$"](${BB}););out geom;`;
+ for(const u of OV){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok)return await r.json()}catch(e){}}throw new Error('Overpassに接続できませんでした')}
+$('ld').onclick=async()=>{$('st').textContent='取得中…';try{DATA=await ovq();lg.clearLayers();
+ for(const e of DATA.elements){if(e.type=='node')L.circleMarker([e.lat,e.lon],{radius:7,color:e.tags.railway=='level_crossing'?'#e00':'#06c'}).bindTooltip(e.tags.name||e.tags.railway).addTo(lg);
+  else if(e.tags.railway)L.polyline(e.geometry.map(g=>[g.lat,g.lon]),{color:'#ff0',weight:3}).addTo(lg)}
+ $('st').textContent=`取得: ${DATA.elements.length}件（赤丸=踏切、青丸=駅など）`}catch(e){$('st').textContent=e.message}};
+const MX=111320*Math.cos(LAT0*Math.PI/180),MY=110574;
+map.on('click',e=>{if(mk)map.removeLayer(mk);mk=L.marker(e.latlng).addTo(map);let best=null;const cx=e.latlng.lng*MX,cy=e.latlng.lat*MY;
+ if(DATA)for(const w of DATA.elements){if(w.type!='way'||!w.tags.railway)continue;const g=w.geometry;
+  for(let i=0;i<g.length-1;i++){const px=g[i].lon*MX,py=g[i].lat*MY,dx=g[i+1].lon*MX-px,dy=g[i+1].lat*MY-py,l2=dx*dx+dy*dy||1,
+   t=Math.max(0,Math.min(1,((cx-px)*dx+(cy-py)*dy)/l2)),d=Math.hypot(cx-px-t*dx,cy-py-t*dy);
+   if(!best||d<best.d)best={d,b:(Math.atan2(dx,dy)*180/Math.PI+360)%360,name:w.tags.name||''}}}
+ const sp={lat:+e.latlng.lat.toFixed(6),lon:+e.latlng.lng.toFixed(6)};
+ if(best){let b=best.b;if(Math.abs(((b-335+540)%360)-180)>90)b=(b+180)%360;sp.bearing=Math.round(b*10)/10;sp.rail_distance_m=Math.round(best.d*10)/10;sp.rail_name=best.name}
+ const j=JSON.stringify(sp);$('o').innerHTML=`<b>${j}</b> <button id="cp">コピー</button><br>bearing=最寄りの線路の向き（北から時計回り）。この結果をチャットに貼ってください。`;
+ $('cp').onclick=()=>navigator.clipboard.writeText(j).then(()=>$('cp').textContent='コピーしました')});
+function conv(d){const xy=(a,o)=>[+((o-LON0)*MX).toFixed(1),+((a-LAT0)*MY).toFixed(1)],o={origin:{lat:LAT0,lon:LON0},rails:[],roads:[],buildings:[],points:[],dem:null,source:'© OpenStreetMap contributors (ODbL) / 国土地理院'};
+ for(const e of d.elements){const t=e.tags||{};if(e.type=='node'){o.points.push({k:t.railway,name:t.name||'',xy:xy(e.lat,e.lon)});continue}
+  const p=(e.geometry||[]).map(g=>xy(g.lat,g.lon));if(p.length<2)continue;
+  if(t.railway)o.rails.push({k:t.railway,name:t.name||'',tunnel:t.tunnel||'',bridge:t.bridge||'',p});
+  else if(t.highway)o.roads.push({k:t.highway,name:t.name||'',w:parseFloat(t.width)||null,lanes:t.lanes||'',bridge:t.bridge||'',tunnel:t.tunnel||'',p});
+  else if(t.building){let h=parseFloat(t.height);if(!h){const v=parseFloat(t['building:levels']);h=v?v*3.2:6}o.buildings.push({h:+h.toFixed(1),p})}}return o}
+$('sv').onclick=()=>{if(!DATA){$('st').textContent='先に「線路・踏切を読み込む」を押してください';return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(conv(DATA))],{type:'application/json'}));a.download='ishiyama.json';a.click()};
+</script></body></html>
