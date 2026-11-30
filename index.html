@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>大津線 撮り鉄ゲーム｜石山駅前踏切 v3</title>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>大津線 撮り鉄ゲーム｜石山駅前踏切 v4</title>
 <style>
 :root{--bg:#0e141b;--fg:#eef3f8;--pn:rgba(14,20,27,.82);color-scheme:dark light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#dfe7ef;--fg:#10202e;--pn:rgba(240,244,248,.88)}}
@@ -10,7 +10,7 @@ button,select,input{font:inherit;color:var(--fg);background:transparent;border:1
 #sh{font-size:17px;background:#e33;color:#fff;border:0;padding:10px 20px}
 #al{position:absolute;right:6px;top:calc(env(safe-area-inset-top,0px) + 96px);display:flex;flex-direction:column;gap:4px;max-height:55%;overflow:auto}#al img{width:110px;border-radius:6px;display:block}
 </style></head><body><canvas id="c"></canvas>
-<div id="top" class="p"><select id="dia"></select><input type="date" id="dt"><select id="wx"><option value="0">☀ 晴れ</option><option value="1">☁ 曇り</option><option value="2">☂ 雨</option></select><select id="rt"><option value="1">×1</option><option value="10">×10</option><option value="30">×30</option></select><button id="pz">⏸</button><button id="nx">次の列車へ</button><b id="tm"></b><small id="ver">版 v3-地図読込</small></div>
+<div id="top" class="p"><select id="dia"></select><input type="date" id="dt"><select id="wx"><option value="0">☀ 晴れ</option><option value="1">☁ 曇り</option><option value="2">☂ 雨</option></select><select id="rt"><option value="1">×1</option><option value="10">×10</option><option value="30">×30</option></select><button id="pz">⏸</button><button id="nx">次の列車へ</button><b id="tm"></b><small id="ver">版 v4-実線路</small></div>
 <div id="ms" class="p" style="top:calc(env(safe-area-inset-top,0px) + 56px);left:6px;display:none"></div><div id="al"></div>
 <div id="bot" class="p"><span id="nf"></span><span><button id="zo">－</button> <button id="zi">＋</button></span><button id="sh">📷 撮影</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -37,9 +37,9 @@ function rs(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/inne
 const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.9},o||{}));
 const bx=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;(p||G).add(o);return o};
 const gm=M(0x5b7a4a),steel=M(0x888e94,{metalness:.5,roughness:.4});
-bx(600,.2,600,gm,0,-.1,0);bx(6,.22,80,M(0x3a3d42),0,-.01,0);bx(600,.25,3.4,M(0x8a857c),0,.02,0);
+bx(600,.2,600,gm,0,-.1,0);const n0=G.children.length;bx(6,.22,80,M(0x3a3d42),0,-.01,0);bx(600,.25,3.4,M(0x8a857c),0,.02,0);
 [-.72,.72].forEach(z=>bx(600,.14,.07,steel,0,.22,z));
-for(let x=-100;x<=100;x+=40)bx(.3,6,.3,steel,x,3,-3.3);bx(600,.04,.04,steel,0,5.6,0);
+for(let x=-100;x<=100;x+=40)bx(.3,6,.3,steel,x,3,-3.3);bx(600,.04,.04,steel,0,5.6,0);const ft=G.children.slice(n0);
 const fake=[];let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
 for(let i=0;i<18;i++){const sg=i%2?1:-1,w=8+rn()*14,h=5+rn()*14,d=8+rn()*10;let x=-95+rn()*190;if(Math.abs(x)<w/2+5)x+=x<0?-14:14;fake.push(bx(w,h,d,M(new THREE.Color().setHSL(.1,.1,.55+rn()*.3)),x,h/2,sg*(16+d/2+rn()*18)))}
 const lm=M(0x111111,{emissive:0x220000}),gt=[1,-1].map(s=>{const p=new THREE.Group();p.position.set(-3.6,.9,s*4.5);G.add(p);bx(6.4,.12,.12,M(0xdd2222),3.2,0,0,p);bx(.3,2,.3,steel,0,-.4,0,p);bx(.4,.4,.4,lm,0,1.1,0,p);return p});
@@ -67,7 +67,7 @@ function frame(dt){
  let k=0,closed=false;
  for(const t of DATA.tr[dia]){if(now<t.tc-45||now>t.tc+45)continue;const u=(now-t[1])/(t[2]-t[1]);if(u<0||u>1)continue;
   const x=(t[0]?LEN*(1-u):LEN*u)-CROSS;
-  if(Math.abs(x)<LT+160&&k<3){const g=pool[k++];g.visible=true;g.position.set(x,0,0);g.rotation.y=t[0]?PI:0;g.userData=t}
+  if(Math.abs(x)<LT+160&&k<3){const g=pool[k++];g.visible=true;g.userData=t;place(g,x,t[0])}
   if(now>t.tc-28&&now<t.tc+LT*(t[2]-t[1])/LEN+9)closed=true}
  for(;k<3;k++)pool[k].visible=false;
  if(extra)extra(dt,closed);gt.forEach(q=>q.rotation.z+=((closed?0:1.35)-q.rotation.z)*.1);lm.emissive.setHex(closed&&Math.floor(performance.now()/350)%2?0xff0000:0x220000);
@@ -76,7 +76,7 @@ function frame(dt){
  $('tm').textContent=`${pd(Math.floor(now/3600)%24)}:${pd(Math.floor(now/60)%60)}:${pd(Math.floor(now%60))} ☀${Math.round(alt*57.3)}°`;
  const b=nextT();$('nf').textContent=b?`次: ${b[0]?'石山寺':'坂本'}方面 ${b[3]||'-'}運用 ${b[4]}列車 あと${Math.round(b.tc-now)}秒`:'この日の列車はここまで'}
 $('sh').onclick=()=>{R.render(S,cam);const url=cv.toDataURL('image/jpeg',.7),f=cam.getWorldDirection(new V3());let bs=-1,bg=null,bf=false;
- for(const g of pool){if(!g.visible)continue;const P=[[0,0],[0,3.5],[-LT,0],[-LT,3.5]].map(([a,y])=>g.localToWorld(new V3(a,y,0)).project(cam));
+ for(const g of pool){if(!g.visible)continue;const P=[[g.children[0],CAR/2,-1.9],[g.children[0],CAR/2,1.6],[g.children[1],-CAR/2,-1.9],[g.children[1],-CAR/2,1.6]].map(([c,a,y])=>c.localToWorld(new V3(a,y,0)).project(cam));
   if(P.some(q=>q.z>1))continue;const xs=P.map(q=>q.x),ys=P.map(q=>q.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),n=P.filter(q=>Math.abs(q.x)<=1&&Math.abs(q.y)<=1).length;
   if(!n)continue;const full=n==4;let s=full?40:10;if(full){s+=25*(1-Math.min(1,Math.hypot((x0+x1)/2,(y0+y1)/2)));const w=(x1-x0)/2;s+=w>.3&&w<.85?20:8}
   if(s>bs){bs=s;bg=g;bf=full}}
@@ -85,7 +85,7 @@ $('sh').onclick=()=>{R.render(S,cam);const url=cv.toDataURL('image/jpeg',.7),f=c
  const m=$('ms');m.style.display='flex';m.textContent=bg?`${Math.round(bs+L)}点｜${bf?'全体が写った':'見切れ'}｜${lb}｜${bg.userData[3]||'-'}運用 ${bg.userData[4]}列車`:'列車が写っていない（空振り）';
  const im=new Image();im.src=url;im.title=m.textContent;$('al').prepend(im);while($('al').children.length>8)$('al').lastChild.remove()};
 
-let extra=null;
+let extra=null,pathAt=null,place=(g,x,r)=>{g.position.set(x,0,0);g.rotation.y=r?PI:0};
 (async()=>{
 const P=new URLSearchParams(location.search),SLAT=34.9796,SLON=135.8996,mx=111320*C(SLAT*PI/180),my=110574,say=t=>{const m=$('ms');m.style.display='flex';m.textContent=t;setTimeout(()=>m.style.display='none',9000)};
 try{
@@ -117,6 +117,32 @@ try{
   if(k!='service')roads.push(p)}
  const pm=M(0x333333),gl=M(0xffffee,{emissive:0});let nl=0;
  for(const n of nodes){if(n.tags.highway!='street_lamp')continue;const[x,z]=T(n.lat,n.lon);if(Math.abs(z)<2)continue;bx(.15,6,.15,pm,x,3,z);bx(.5,.2,.5,gl,x,6.1,z);nl++}
+
+ try{
+  const rw=ways.filter(w=>/^(tram|rail|light_rail)$/.test(w.tags.railway||'')&&w.geometry.length>1),P2=w=>w.geometry.map(g=>T(g.lat,g.lon)),idx=new Map();
+  rw.forEach(w=>[w.nodes[0],w.nodes[w.nodes.length-1]].forEach(k=>{if(!idx.has(k))idx.set(k,[]);idx.get(k).push(w)}));
+  let nb2=null;for(const w of rw){const p=P2(w);for(let i=0;i<p.length-1;i++){const dx=p[i+1][0]-p[i][0],dz=p[i+1][1]-p[i][1],l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,-(p[i][0]*dx+p[i][1]*dz)/l2)),pt=[p[i][0]+t*dx,p[i][1]+t*dz],d=Math.hypot(pt[0],pt[1]);if(!nb2||d<nb2.d)nb2={d,w,i,pt}}}
+  const wr=a=>((a+PI)%(2*PI)+2*PI)%(2*PI)-PI,plen=o=>o.reduce((s2,v,i)=>i?s2+Math.hypot(v[0]-o[i-1][0],v[1]-o[i-1][1]):0,0);
+  const walk=fw=>{const w0=nb2.w,pts=P2(w0),seen=new Set([w0.id]);let out=fw?pts.slice(nb2.i+1):pts.slice(0,nb2.i+1).reverse(),end=fw?w0.nodes[w0.nodes.length-1]:w0.nodes[0];
+   for(let it=0;it<14&&plen(out)<400;it++){const cand=(idx.get(end)||[]).filter(c=>!seen.has(c.id));if(!cand.length)break;
+    const l=out[out.length-1],pv=out[out.length-2]||nb2.pt,an=Math.atan2(l[1]-pv[1],l[0]-pv[0]);let bst=null;
+    for(const c of cand){const f=c.nodes[0]==end,cp=P2(c),o2=f?cp:cp.slice().reverse(),da=Math.abs(wr(Math.atan2(o2[1][1]-o2[0][1],o2[1][0]-o2[0][0])-an));if(!bst||da<bst.da)bst={c,o2,da,f}}
+    seen.add(bst.c.id);out=out.concat(bst.o2.slice(1));end=bst.f?bst.c.nodes[bst.c.nodes.length-1]:bst.c.nodes[0]}
+   return out};
+  let pp=[...walk(false).reverse(),nb2.pt,...walk(true)],ip=walk(false).length;const S2=T(sn.lat,sn.lon);
+  if(pp.length<3)throw 0;
+  if(Math.hypot(pp[Math.min(ip+1,pp.length-1)][0]-S2[0],pp[Math.min(ip+1,pp.length-1)][1]-S2[1])>Math.hypot(pp[Math.max(ip-1,0)][0]-S2[0],pp[Math.max(ip-1,0)][1]-S2[1])){pp.reverse();ip=pp.length-1-ip}
+  const cum=[0];for(let i=1;i<pp.length;i++)cum.push(cum[i-1]+Math.hypot(pp[i][0]-pp[i-1][0],pp[i][1]-pp[i-1][1]));const s0=cum[ip];
+  pathAt=s=>{const t=s+s0;let i=1;while(i<pp.length-1&&cum[i]<t)i++;const a=pp[i-1],b=pp[i],l=(cum[i]-cum[i-1])||1,f=(t-cum[i-1])/l;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0])]};
+  const sg=(p,q,w,h,y,m)=>{const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz);if(l<.3)return;const o=bx(l+.05,h,w,m,(p[0]+q[0])/2,y,(p[1]+q[1])/2);o.rotation.y=-Math.atan2(dz,dx)};
+  ft.forEach(o=>o.visible=false);const bedm=M(0x8a857c);
+  for(const w of rw){const p=P2(w);if(p.every(v=>Math.hypot(v[0],v[1])>260))continue;
+   for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;sg(a,b,3.4,.25,.02,bedm);[-.72,.72].forEach(k=>sg([a[0]+nx*k,a[1]+nz*k],[b[0]+nx*k,b[1]+nz*k],.07,.14,.22,steel))}}
+  const wp=[];for(let s=-250;s<=250;s+=10){const[px,pz]=pathAt(s);wp.push(new V3(px,5.6,pz))}
+  G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wp),new THREE.LineBasicMaterial({color:0x222222})));
+  for(let s=-240;s<=240;s+=40){const[px,pz,a]=pathAt(s);bx(.3,6,.3,steel,px+Math.sin(a)*3.3,3,pz-Math.cos(a)*3.3)}
+  place=(g,x,r)=>{g.position.set(0,0,0);g.rotation.y=0;const d=r?-1:1;g.children.forEach((c,i)=>{const[px,pz,a]=pathAt(x-d*(CAR/2+i*(CAR+.2)));c.position.set(px,1.9,pz);c.rotation.y=-(a+(r?PI:0))})};
+ }catch(e){}
  const cc=[0xffffff,0xc0c0c8,0x222a33,0xb03030,0x2a5fa8,0xe8e8e0],cars=[];
  for(let i=0;i<28&&roads.length;i++){const p=roads[Math.floor(rn()*roads.length)],seg=[];let L2=0;for(let j=0;j<p.length-1;j++){const l=Math.hypot(p[j+1][0]-p[j][0],p[j+1][1]-p[j][1]);seg.push(l);L2+=l}
   if(L2<20)continue;const g=new THREE.Group();bx(4.2,1.3,1.8,M(cc[i%6],{roughness:.4}),0,.9,0,g);bx(2.2,.7,1.6,M(0x222a33),-.2,1.7,0,g);G.add(g);cars.push({p,seg,L:L2,s:rn()*L2,v:5+rn()*5,dir:rn()<.5?1:-1,g})}
