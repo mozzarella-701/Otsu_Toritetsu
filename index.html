@@ -1,152 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>大津線 撮影シミュレーター ver.0.1</title>
+<title>大津線 撮影シミュレーター｜地図テスト03</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef3f2;color:#182523;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
-header{background:#006d69;color:white;padding:14px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-h1{font-size:19px;margin:0}.sub{font-size:12px;opacity:.85;margin-top:3px}
-#clock{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums}
-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:12px;max-width:1400px;margin:auto}
-#map{height:calc(100vh - 100px);min-height:520px;border-radius:12px;overflow:hidden;border:1px solid #cbd8d5}
-.panel{background:white;border:1px solid #d7e2df;border-radius:12px;padding:14px;box-shadow:0 2px 8px #173b3510}
-.panel h2{font-size:16px;margin:0 0 10px}.small{font-size:12px;color:#5d6e6a;line-height:1.6}
-#selected{padding:10px;background:#f2f8f7;border-radius:8px;margin-bottom:10px;min-height:70px}
-button{border:0;border-radius:8px;background:#006d69;color:white;padding:10px 12px;font-weight:700;cursor:pointer}
-button.secondary{background:#e6efed;color:#16433f}
-.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-#trainlist{display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow:auto}
-.train{padding:9px;border:1px solid #e0e8e6;border-radius:8px;cursor:pointer}.train:hover{background:#f4f8f7}
-.train strong{display:block}.train span{font-size:12px;color:#60716d}
-.station-label{font-size:11px;font-weight:700;white-space:nowrap;text-shadow:0 1px 3px white,1px 0 white,-1px 0 white}
-.train-icon{font-size:20px;filter:drop-shadow(0 1px 2px #333)}
-.leaflet-control-attribution{font-size:10px}
-@media(max-width:850px){main{grid-template-columns:1fr}#map{height:58vh;min-height:380px}#trainlist{max-height:240px}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;background:#eef4f3;color:#18312e}
+header{background:#006d69;color:white;padding:16px 20px}h1{margin:0;font-size:20px}header p{margin:5px 0 0;font-size:13px;opacity:.9}
+main{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;max-width:1450px;margin:auto}#map{height:calc(100vh - 115px);min-height:480px;border-radius:12px;border:1px solid #cad8d5;background:#dce8e5}
+.panel{background:white;border:1px solid #d6e1de;border-radius:12px;padding:14px}.panel h2{font-size:16px;margin:0 0 10px}.status{padding:10px;border-radius:8px;background:#f1f6f5;line-height:1.5;font-size:13px;overflow-wrap:anywhere}.status.loading{background:#fff6db}.status.ok{background:#e6f6e9}.status.err{background:#fdeaea;color:#8b2424}button{border:0;background:#006d69;color:white;font-weight:700;border-radius:8px;padding:10px 12px;cursor:pointer;margin:8px 6px 0 0}button.secondary{background:#e6efed;color:#16433f}.note{font-size:12px;line-height:1.6;color:#60716d;margin-top:12px}.legend{font-size:13px;line-height:1.8;margin-top:12px}.station-label{font-size:12px;font-weight:700;text-shadow:1px 1px 2px white,-1px -1px 2px white,1px -1px 2px white,-1px 1px 2px white;white-space:nowrap}
+@media(max-width:850px){main{grid-template-columns:1fr}#map{height:58vh;min-height:360px}}
 </style>
 </head>
 <body>
-<header><div><h1>大津線 撮影シミュレーター</h1><div class="sub">Ver.0.1 — 地図・駅・列車位置の試作</div></div><div id="clock">--:--:--</div></header>
-<main>
-<div id="map"></div>
-<section class="panel">
-<h2>撮影・列車情報</h2>
-<div id="selected" class="small">地図上の駅または列車を選択してください。</div>
-<div class="btnrow"><button id="locate">現在時刻に同期</button><button class="secondary" id="pause">運行停止</button></div>
-<p class="small">※ 線路形状はOSMから取得します。列車ダイヤはまだ仮です。OSMデータが取得できない場合は破線の仮線になります。</p>
-<h2>運行中の列車（試験）</h2><div id="trainlist"></div>
-</section>
-</main>
+<header><h1>大津線 撮影シミュレーター｜地図テスト03</h1><p>駅座標の手打ち・仮線なし。OSMの実データ取得を検証します。</p></header>
+<main><div id="map"></div><aside class="panel"><h2>データ取得状況</h2><div id="status" class="status loading">OSMデータを取得しています…</div><button id="retry">再取得</button><button class="secondary" id="fit">路線に合わせる</button><div class="legend"><b>表示レイヤー</b><br>● 実際の駅データ<br>━ OSM relation 14651499 の構成線路</div><p class="note">取得できない場合、線路や駅の仮データは描画しません。地図タイルとOSMデータの出典は画面に表示します。</p><p class="note">このページは地図データ検証用で、列車運行・撮影機能はまだありません。</p></aside></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const stations=[
-["石山寺",34.96285,135.90034],["唐橋前",34.97213,135.90003],["京阪石山",34.97969,135.89934],
-["粟津",34.98715,135.89848],["瓦ヶ浜",34.99194,135.89750],["中ノ庄",34.99588,135.89642],
-["膳所本町",35.00003,135.89521],["錦",35.00412,135.89410],["京阪膳所",35.00829,135.89302],
-["石場",35.01282,135.89188],["島ノ関",35.01663,135.89100],["びわ湖浜大津",35.01110,135.86403],
-["三井寺",35.01218,135.85848],["大津市役所前",35.01818,135.85430],["京阪大津京",35.02322,135.85110],
-["近江神宮前",35.02888,135.84918],["南滋賀",35.03422,135.84724],["滋賀里",35.04010,135.84521],
-["穴太",35.04758,135.84325],["松ノ馬場",35.05413,135.84125],["坂本比叡山口",35.06125,135.83910]
-];
-const map=L.map('map').setView([35.014,135.87],13);
+const map=L.map('map').setView([35.015,135.87],13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
-// 実際の線路形状をOpenStreetMapの路線リレーションから取得する
-const routeLayers=[];
-let routeGeometry=[];
-const stationMarkers=[];
-async function loadOSMRoute(){
-  const query='[out:json][timeout:25];relation(14651499);way(r);out geom;';
-  const endpoints=[
-    'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query),
-    'https://overpass.kumi.systems/api/interpreter?data='+encodeURIComponent(query)
-  ];
-  for(const endpoint of endpoints){
-    try{
-      const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),25000);
-      const response=await fetch(endpoint,{signal:controller.signal});
-      clearTimeout(timer);
-      if(!response.ok) throw new Error('HTTP '+response.status);
-      const data=await response.json();
-      const ways=(data.elements||[]).filter(e=>e.type==='way'&&e.geometry?.length>1);
-      if(!ways.length) throw new Error('線路データなし');
-      // 各wayの線形を地図に描く。並び順に依存せず線路形状を表示。
-      ways.forEach(w=>{
-        const coords=w.geometry.map(pt=>[pt.lat,pt.lon]);
-        const layer=L.polyline(coords,{color:'#007a70',weight:5,opacity:.88}).addTo(map);
-        routeLayers.push(layer);
-      });
-      // 列車移動用にway同士を端点で連結した座標列を組み立てる
-      let remaining=ways.map(w=>w.geometry.map(pt=>[pt.lat,pt.lon]));
-      let chain=remaining.shift();
-      while(remaining.length){
-        let best={d:Infinity,k:-1,reverse:false};
-        const end=chain[chain.length-1];
-        remaining.forEach((seg,k)=>{
-          const a=seg[0],b=seg[seg.length-1];
-          const da=(end[0]-a[0])**2+(end[1]-a[1])**2;
-          const db=(end[0]-b[0])**2+(end[1]-b[1])**2;
-          if(da<best.d)best={d:da,k,reverse:false};
-          if(db<best.d)best={d:db,k,reverse:true};
-        });
-        const next=remaining.splice(best.k,1)[0];
-        if(best.reverse)next.reverse();
-        if(best.d>0.00004){ // 分岐・別区間が離れている場合は別の区間として扱う
-          routeGeometry.push(chain);
-          chain=next;
-        }else chain=chain.concat(next.slice(1));
-      }
-      routeGeometry.push(chain);
-      document.querySelector('.sub').textContent='Ver.0.2 — OSM実線路形状読み込み';
-      return true;
-    }catch(err){console.warn('OSM route load failed',err);}
-  }
-  document.querySelector('.sub').textContent='Ver.0.2 — 線路データ取得失敗（再読み込みで再試行）';
-  // fallback: 駅をつないだ線。実線路形状ではない旨を明示
-  const fallback=L.polyline(stations.map(s=>[s[1],s[2]]),{color:'#c47a32',weight:4,dashArray:'8 8'}).addTo(map);
-  routeLayers.push(fallback);
-  routeGeometry=[stations.map(s=>[s[1],s[2]])];
-  return false;
+const statusBox=document.getElementById('status');
+let layers=[];
+const relationId=14651499;
+const stationNames=['石山寺','唐橋前','京阪石山','粟津','瓦ヶ浜','中ノ庄','膳所本町','錦','京阪膳所','石場','島ノ関','びわ湖浜大津','三井寺','大津市役所前','京阪大津京','近江神宮前','南滋賀','滋賀里','穴太','松ノ馬場','坂本比叡山口'];
+function clearDataLayers(){layers.forEach(x=>map.removeLayer(x));layers=[]}
+function setStatus(msg,kind='loading'){statusBox.className='status '+kind;statusBox.textContent=msg}
+async function getJSON(query){
+ const urls=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+ let last='';
+ for(const base of urls){try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),22000);const res=await fetch(base+'?data='+encodeURIComponent(query),{signal:controller.signal});clearTimeout(timer);if(!res.ok)throw new Error('HTTP '+res.status);return await res.json()}catch(e){last=e.message||String(e)}}
+ throw new Error(last||'Overpass接続失敗');
 }
-loadOSMRoute();
-
-stations.forEach((s,i)=>{
- const m=L.circleMarker([s[1],s[2]],{radius:5,color:'#006d69',weight:2,fillColor:'white',fillOpacity:1}).addTo(map);
- m.bindTooltip(s[0],{permanent:true,direction:'right',className:'station-label',offset:[7,0]});
- m.on('click',()=>showStation(i)); stationMarkers.push(m);
-});
-map.fitBounds(L.latLngBounds(stations.map(s=>[s[1],s[2]])),{padding:[25,25]});
-function showStation(i){selectedStation=i;document.getElementById('selected').innerHTML=`<b>📍 ${stations[i][0]}駅</b><br><span class="small">撮影地点として選択中。列車を選ぶと撮影情報を表示します。</span>`}
-let selectedStation=null, paused=false;
-document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'運行再開':'運行停止'};
-document.getElementById('locate').onclick=()=>{map.fitBounds(L.latLngBounds(stations.map(s=>[s[1],s[2]])),{padding:[25,25]});};
-const trains=[
-{id:'A01',dir:1,offset:0,vehicle:'600形',wrap:'標準色',color:'#d4e8e2'},
-{id:'A02',dir:-1,offset:7,vehicle:'700形',wrap:'標準色',color:'#dce7b8'},
-{id:'A03',dir:1,offset:15,vehicle:'600形',wrap:'ラッピング車（仮）',color:'#f5d6d6'},
-{id:'A04',dir:-1,offset:22,vehicle:'700形',wrap:'標準色',color:'#dce7b8'}
-];
-const trainMarkers={};
-trains.forEach(t=>{
- trainMarkers[t.id]=L.marker(stations[0].slice(1),{icon:L.divIcon({className:'train-icon',html:'🚋',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);
- trainMarkers[t.id].on('click',()=>showTrain(t));
-});
-function showTrain(t){const idx=positionIndex(t);document.getElementById('selected').innerHTML=`<b>🚋 ${t.id} / ${t.vehicle}</b><br>行先：${t.dir>0?'坂本比叡山口':'石山寺'}<br>現在位置（試験計算）：${stations[Math.min(20,Math.floor(idx))][0]}付近<br>仕様：${t.wrap}`;}
-function positionIndex(t){let mins=(Date.now()/60000)%42;let p=(mins*0.55+t.offset)%20;return t.dir>0?p:20-p;}
-function render(){
- const now=new Date();document.getElementById('clock').textContent=now.toLocaleTimeString('ja-JP',{hour12:false});
- trains.forEach(t=>{
-  const p=positionIndex(t);let i=Math.floor(p),f=p-i;if(i>=20){i=19;f=1}
-  const a=stations[i],b=stations[i+1];const lat=a[1]+(b[1]-a[1])*f,lon=a[2]+(b[2]-a[2])*f;
-  trainMarkers[t.id].setLatLng([lat,lon]);
- });
- document.getElementById('trainlist').innerHTML=trains.map(t=>`<div class="train" data-id="${t.id}"><strong>🚋 ${t.id}　${t.vehicle}</strong><span>${t.dir>0?'石山寺 → 坂本比叡山口':'坂本比叡山口 → 石山寺'}　${t.wrap}</span></div>`).join('');
- document.querySelectorAll('.train').forEach(el=>el.onclick=()=>showTrain(trains.find(t=>t.id===el.dataset.id)));
- if(!paused)requestAnimationFrame(render);
+async function load(){clearDataLayers();setStatus('路線リレーションと駅データを問い合わせ中…','loading');
+ // relation の member way の geometry を取得。線形を勝手に連結せず、個々の実データを描画する。
+ const q1=`[out:json][timeout:20];relation(${relationId});way(r);out geom;`;
+ const stationRegex=stationNames.map(n=>n.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&')).join('|');
+ const q2=`[out:json][timeout:20];node[railway~"station|halt|tram_stop|stop"][name~"^(${stationRegex})$"](34.94,135.82,35.08,135.93);out;`;
+ try{
+  const routeData=await getJSON(q1);const ways=(routeData.elements||[]).filter(e=>e.type==='way'&&e.geometry&&e.geometry.length>1);
+  if(!ways.length)throw new Error('リレーションから線路wayを取得できませんでした');
+  ways.forEach(w=>{const coords=w.geometry.map(p=>[p.lat,p.lon]);const line=L.polyline(coords,{color:'#00776e',weight:5,opacity:.9}).addTo(map);layers.push(line)});
+  let stations=[];
+  try{const stationData=await getJSON(q2);stations=(stationData.elements||[]).filter(e=>e.type==='node'&&e.tags?.name).filter(e=>stationNames.includes(e.tags.name));}
+  catch(stErr){console.warn('Station query failed',stErr);}
+  const seen=new Set();stations.forEach(s=>{if(seen.has(s.tags.name))return;seen.add(s.tags.name);const marker=L.circleMarker([s.lat,s.lon],{radius:5,color:'#006d69',weight:2,fillColor:'#fff',fillOpacity:1}).addTo(map);marker.bindTooltip(s.tags.name,{permanent:true,direction:'right',className:'station-label'});layers.push(marker)});
+  const bounds=L.featureGroup(layers).getBounds();if(bounds.isValid())map.fitBounds(bounds,{padding:[24,24]});
+  setStatus(`取得成功：線路way ${ways.length}本 / 駅node ${stations.length}件。OSMの実データのみ表示しています。`, 'ok');
+ }catch(err){clearDataLayers();setStatus('取得失敗：'+err.message+'。仮線は表示していません。時間をおいて再取得してください。','err');console.error(err)}
 }
-render();
+document.getElementById('retry').onclick=load;
+document.getElementById('fit').onclick=()=>{const b=L.featureGroup(layers).getBounds();if(b.isValid())map.fitBounds(b,{padding:[24,24]})};
+load();
 </script>
 </body>
 </html>
