@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>大津線 撮り鉄ゲーム｜石山駅前踏切 v4</title>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>大津線 撮り鉄ゲーム｜石山駅前踏切 v5</title>
 <style>
 :root{--bg:#0e141b;--fg:#eef3f8;--pn:rgba(14,20,27,.82);color-scheme:dark light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#dfe7ef;--fg:#10202e;--pn:rgba(240,244,248,.88)}}
@@ -10,9 +10,9 @@ button,select,input{font:inherit;color:var(--fg);background:transparent;border:1
 #sh{font-size:17px;background:#e33;color:#fff;border:0;padding:10px 20px}
 #al{position:absolute;right:6px;top:calc(env(safe-area-inset-top,0px) + 96px);display:flex;flex-direction:column;gap:4px;max-height:55%;overflow:auto}#al img{width:110px;border-radius:6px;display:block}
 </style></head><body><canvas id="c"></canvas>
-<div id="top" class="p"><select id="dia"></select><input type="date" id="dt"><select id="wx"><option value="0">☀ 晴れ</option><option value="1">☁ 曇り</option><option value="2">☂ 雨</option></select><select id="rt"><option value="1">×1</option><option value="10">×10</option><option value="30">×30</option></select><button id="pz">⏸</button><button id="nx">次の列車へ</button><b id="tm"></b><small id="ver">版 v4-実線路</small></div>
+<div id="top" class="p"><select id="dia"></select><input type="date" id="dt"><select id="wx"><option value="0">☀ 晴れ</option><option value="1">☁ 曇り</option><option value="2">☂ 雨</option></select><select id="rt"><option value="1">×1</option><option value="10">×10</option><option value="30">×30</option></select><button id="pz">⏸</button><button id="nx">次の列車へ</button><b id="tm"></b><small id="ver">版 v5-移動・カーブ・踏切</small></div>
 <div id="ms" class="p" style="top:calc(env(safe-area-inset-top,0px) + 56px);left:6px;display:none"></div><div id="al"></div>
-<div id="bot" class="p"><span id="nf"></span><span><button id="zo">－</button> <button id="zi">＋</button></span><button id="sh">📷 撮影</button></div>
+<div id="bot" class="p"><span id="nf"></span><span id="pad"><button data-k="l">◀</button><button data-k="f">▲</button><button data-k="b">▼</button><button data-k="r">▶</button> <button id="hh">しゃがむ</button></span><span><button id="zo">－</button> <button id="zi">＋</button></span><button id="sh">📷 撮影</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.8.0/suncalc.min.js"></script>
 <script>
@@ -71,7 +71,7 @@ function frame(dt){
   if(now>t.tc-28&&now<t.tc+LT*(t[2]-t[1])/LEN+9)closed=true}
  for(;k<3;k++)pool[k].visible=false;
  if(extra)extra(dt,closed);gt.forEach(q=>q.rotation.z+=((closed?0:1.35)-q.rotation.z)*.1);lm.emissive.setHex(closed&&Math.floor(performance.now()/350)%2?0xff0000:0x220000);
- cam.rotation.set(pitch,yaw,0);cam.fov=fov;cam.updateProjectionMatrix();
+ mv(dt);cam.rotation.set(pitch,yaw,0);cam.fov=fov;cam.updateProjectionMatrix();
  rain.visible=wx==2;if(wx==2){const w=cam.getWorldPosition(new V3());rain.position.set(w.x,0,w.z);for(let i=0;i<NR;i++){let y=rp[i*6+1]-.5;if(y<0)y+=20;rp[i*6+1]=y;rp[i*6+4]=y-.7}rg.attributes.position.needsUpdate=true}
  $('tm').textContent=`${pd(Math.floor(now/3600)%24)}:${pd(Math.floor(now/60)%60)}:${pd(Math.floor(now%60))} ☀${Math.round(alt*57.3)}°`;
  const b=nextT();$('nf').textContent=b?`次: ${b[0]?'石山寺':'坂本'}方面 ${b[3]||'-'}運用 ${b[4]}列車 あと${Math.round(b.tc-now)}秒`:'この日の列車はここまで'}
@@ -85,7 +85,12 @@ $('sh').onclick=()=>{R.render(S,cam);const url=cv.toDataURL('image/jpeg',.7),f=c
  const m=$('ms');m.style.display='flex';m.textContent=bg?`${Math.round(bs+L)}点｜${bf?'全体が写った':'見切れ'}｜${lb}｜${bg.userData[3]||'-'}運用 ${bg.userData[4]}列車`:'列車が写っていない（空振り）';
  const im=new Image();im.src=url;im.title=m.textContent;$('al').prepend(im);while($('al').children.length>8)$('al').lastChild.remove()};
 
-let extra=null,pathAt=null,place=(g,x,r)=>{g.position.set(x,0,0);g.rotation.y=r?PI:0};
+const mvk={f:0,b:0,l:0,r:0};
+function mv(dt){const sp=mvk.f-mvk.b,st=mvk.r-mvk.l;if(!sp&&!st)return;const v=4*dt;cam.position.x+=(-Sn(yaw)*sp+C(yaw)*st)*v;cam.position.z+=(-C(yaw)*sp-Sn(yaw)*st)*v}
+document.querySelectorAll('#pad button[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();mvk[k]=1});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>mvk[k]=0))});
+const KM={w:'f',s:'b',a:'l',d:'r',ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r'};addEventListener('keydown',e=>{if(KM[e.key])mvk[KM[e.key]]=1});addEventListener('keyup',e=>{if(KM[e.key])mvk[KM[e.key]]=0});
+$('hh').onclick=()=>{cam.position.y=cam.position.y>1?.7:1.5;$('hh').textContent=cam.position.y>1?'しゃがむ':'立つ'};
+let lm2=null,extra=null,pathAt=null,place=(g,x,r)=>{g.position.set(x,0,0);g.rotation.y=r?PI:0};
 (async()=>{
 const P=new URLSearchParams(location.search),SLAT=34.9796,SLON=135.8996,mx=111320*C(SLAT*PI/180),my=110574,say=t=>{const m=$('ms');m.style.display='flex';m.textContent=t;setTimeout(()=>m.style.display='none',9000)};
 try{
@@ -111,9 +116,11 @@ try{
   if(p.some(v=>Math.abs(v[1])<3.5)||p.some(v=>Math.hypot(v[0]+30,v[1]-7)<6))continue;
   const h=parseFloat(w.tags.height)||parseFloat(w.tags['building:levels'])*3.2||6,g=new THREE.ExtrudeGeometry(new THREE.Shape(p.map(v=>new THREE.Vector2(v[0],-v[1]))),{depth:h,bevelEnabled:false});g.rotateX(-PI/2);
   const m=new THREE.Mesh(g,M(new THREE.Color().setHSL(.1,.08,.5+(w.id%7)/7*.3)));m.castShadow=m.receiveShadow=true;G.add(m);nb++}
- const rm=M(0x3d4045,{roughness:.8}),RW={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,residential:5,unclassified:5,service:3.5,living_street:4},roads=[];
+ const rib=(p,w,y,m)=>{const n=p.length;if(n<2)return;const pos=[],ix=[];for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;pos.push(p[i][0]-tz*w/2,y,p[i][1]+tx*w/2,p[i][0]+tz*w/2,y,p[i][1]-tx*w/2)}for(let i=0;i<n-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.receiveShadow=true;G.add(o)};
+ const offs=(p,k)=>p.map((v,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1;return[v[0]-tz/l*k,v[1]+tx/l*k]});
+ const rm=M(0x3d4045,{roughness:.8,side:THREE.DoubleSide}),RW={motorway:10,trunk:9,primary:8,secondary:7,tertiary:6,residential:5,unclassified:5,service:3.5,living_street:4},roads=[];
  for(const w of ways){const k=w.tags.highway;if(!RW[k])continue;const p=w.geometry.map(g=>T(g.lat,g.lon));
-  for(let i=0;i<p.length-1;i++){const dx=p[i+1][0]-p[i][0],dz=p[i+1][1]-p[i][1],l=Math.hypot(dx,dz);if(l<.5)continue;const m=bx(l,.04,RW[k],rm,(p[i][0]+p[i+1][0])/2,.01,(p[i][1]+p[i+1][1])/2);m.rotation.y=-Math.atan2(dz,dx);m.castShadow=false}
+  rib(p,RW[k],.01+RW[k]*.001,rm);
   if(k!='service')roads.push(p)}
  const pm=M(0x333333),gl=M(0xffffee,{emissive:0});let nl=0;
  for(const n of nodes){if(n.tags.highway!='street_lamp')continue;const[x,z]=T(n.lat,n.lon);if(Math.abs(z)<2)continue;bx(.15,6,.15,pm,x,3,z);bx(.5,.2,.5,gl,x,6.1,z);nl++}
@@ -135,19 +142,33 @@ try{
   const cum=[0];for(let i=1;i<pp.length;i++)cum.push(cum[i-1]+Math.hypot(pp[i][0]-pp[i-1][0],pp[i][1]-pp[i-1][1]));const s0=cum[ip];
   pathAt=s=>{const t=s+s0;let i=1;while(i<pp.length-1&&cum[i]<t)i++;const a=pp[i-1],b=pp[i],l=(cum[i]-cum[i-1])||1,f=(t-cum[i-1])/l;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0])]};
   const sg=(p,q,w,h,y,m)=>{const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz);if(l<.3)return;const o=bx(l+.05,h,w,m,(p[0]+q[0])/2,y,(p[1]+q[1])/2);o.rotation.y=-Math.atan2(dz,dx)};
-  ft.forEach(o=>o.visible=false);const bedm=M(0x8a857c);
-  for(const w of rw){const p=P2(w);if(p.every(v=>Math.hypot(v[0],v[1])>260))continue;
-   for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;sg(a,b,3.4,.25,.02,bedm);[-.72,.72].forEach(k=>sg([a[0]+nx*k,a[1]+nz*k],[b[0]+nx*k,b[1]+nz*k],.07,.14,.22,steel))}}
+  ft.forEach(o=>o.visible=false);const bedm=M(0x8a857c,{side:THREE.DoubleSide}),rl=M(0x8a9096,{metalness:.5,roughness:.4,side:THREE.DoubleSide});
+  for(const w of rw){const p=P2(w);if(p.every(v=>Math.hypot(v[0],v[1])>260))continue;rib(p,3.4,.13,bedm);[-.72,.72].forEach(k=>rib(offs(p,k),.12,.2,rl))}
   const wp=[];for(let s=-250;s<=250;s+=10){const[px,pz]=pathAt(s);wp.push(new V3(px,5.6,pz))}
   G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wp),new THREE.LineBasicMaterial({color:0x222222})));
   for(let s=-240;s<=240;s+=40){const[px,pz,a]=pathAt(s);bx(.3,6,.3,steel,px+Math.sin(a)*3.3,3,pz-Math.cos(a)*3.3)}
   place=(g,x,r)=>{g.position.set(0,0,0);g.rotation.y=0;const d=r?-1:1;g.children.forEach((c,i)=>{const[px,pz,a]=pathAt(x-d*(CAR/2+i*(CAR+.2)));c.position.set(px,1.9,pz);c.rotation.y=-(a+(r?PI:0))})};
  }catch(e){}
+
+ try{
+  let bs=null;for(const w of ways){const k=w.tags.highway;if(!RW[k]||k=='service')continue;const p=w.geometry.map(g=>T(g.lat,g.lon));
+   for(let i=0;i<p.length-1;i++){const dx=p[i+1][0]-p[i][0],dz=p[i+1][1]-p[i][1],l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,-(p[i][0]*dx+p[i][1]*dz)/l2)),pt=[p[i][0]+t*dx,p[i][1]+t*dz],d=Math.hypot(pt[0],pt[1]),l=Math.sqrt(l2);if(!bs||d<bs.d)bs={d,k,pt,rx:dx/l,rz:dz/l}}}
+  if(!bs||bs.d>25)throw 0;
+  const w2=RW[bs.k],rx=bs.rx,rz=bs.rz,nx=-rz,nz=rx,Cc=bs.pt,yl=M(0xf2b800),bk=M(0x151515);lm2=M(0x111111,{emissive:0x220000});
+  gt.forEach(q=>q.visible=false);gt.length=0;
+  for(const s of[1,-1]){const px=Cc[0]+s*rx*6+s*nx*w2/2,pz=Cc[1]+s*rz*6+s*nz*w2/2,og=new THREE.Group(),pv=new THREE.Group();
+   og.position.set(px,.9,pz);og.rotation.y=-Math.atan2(-s*nz,-s*nx);G.add(og);og.add(pv);
+   for(let i=0;i*.5<w2/2+.4;i++)bx(.5,.1,.1,i%2?bk:yl,.25+i*.5,0,0,pv);gt.push(pv);bx(.2,1.8,.2,bk,0,-.4,0,og);
+   const pg=new THREE.Group();pg.position.set(px+s*nx*.9,0,pz+s*nz*.9);pg.rotation.y=-Math.atan2(nz,nx);G.add(pg);
+   for(let i=0;i<6;i++)bx(.22,.75,.22,i%2?yl:bk,0,.375+i*.75,0,pg);
+   [1,-1].forEach(a=>{const o=bx(1.5,.16,.04,yl,0,5,0,pg);o.rotation.z=a*.62});
+   [[-.5,lm],[.5,lm2]].forEach(([x0,m])=>[.1,-.1].forEach(z0=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),m);o.position.set(x0,4.3,z0);pg.add(o)}))}
+ }catch(e){}
  const cc=[0xffffff,0xc0c0c8,0x222a33,0xb03030,0x2a5fa8,0xe8e8e0],cars=[];
  for(let i=0;i<28&&roads.length;i++){const p=roads[Math.floor(rn()*roads.length)],seg=[];let L2=0;for(let j=0;j<p.length-1;j++){const l=Math.hypot(p[j+1][0]-p[j][0],p[j+1][1]-p[j][1]);seg.push(l);L2+=l}
   if(L2<20)continue;const g=new THREE.Group();bx(4.2,1.3,1.8,M(cc[i%6],{roughness:.4}),0,.9,0,g);bx(2.2,.7,1.6,M(0x222a33),-.2,1.7,0,g);G.add(g);cars.push({p,seg,L:L2,s:rn()*L2,v:5+rn()*5,dir:rn()<.5?1:-1,g})}
  const at=(c,s)=>{let a=s;for(let j=0;j<c.seg.length;j++){if(a<=c.seg[j]||j==c.seg.length-1){const t=Math.min(1,a/c.seg[j]||0),p0=c.p[j],p1=c.p[j+1];return[p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t,Math.atan2(p1[1]-p0[1],p1[0]-p0[0])]}a-=c.seg[j]}};
- extra=(dt,closed)=>{gl.emissive.setHex(alt<.1||wx==2?0xffffcc:0);
+ extra=(dt,closed)=>{gl.emissive.setHex(alt<.1||wx==2?0xffffcc:0);if(lm2)lm2.emissive.setHex(closed&&!(Math.floor(performance.now()/350)%2)?0xff0000:0x220000);
   for(const c of cars){let[x,z]=at(c,c.s),v=c.v;
    if(closed&&Math.abs(x)<5&&Math.abs(z)>3.6&&Math.abs(z)<13){const z2=at(c,Math.max(0,Math.min(c.L,c.s+c.dir*2)))[1];if(Math.abs(z2)<Math.abs(z))v=0}
    c.s+=c.dir*v*dt;if(c.s<0||c.s>c.L){c.dir=-c.dir;c.s=Math.max(0,Math.min(c.L,c.s))}
